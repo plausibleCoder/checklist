@@ -403,6 +403,7 @@ function repaint(freshId = null) {
   paintDates();
   paintNews();
   for (const c of plan.cases.items) paintCase(c.id);
+  paintSets();
 }
 
 function paintNext() {
@@ -456,25 +457,38 @@ function paintNews() {
 $('hide-done').addEventListener('change', (e) => { store.set(LS.hide, e.target.checked ? '1' : '0'); repaint(); });
 
 // ---- cases ------------------------------------------------------------------------------------------------
+// A set is a group of cases with its own heading and words. A plan without sets is shown as one group.
+const WORDS = { facts: 'The case', rules: 'What the rules say', why: 'Why? Point to the words in the rule.' };
+const caseSets = () => {
+  const { sets, items } = plan.cases;
+  if (!sets) return [{ id: 'all', title: '', intro: [], words: WORDS, items }];
+  return sets.map((s) => ({ ...s, words: { ...WORDS, ...s.words }, items: items.filter((c) => c.set === s.id) }));
+};
+
 function buildCases() {
   $('cases-h').textContent = plan.cases.title;
   $('cases-intro').replaceChildren(...plan.cases.intro.map((p) => h('p', {}, p)));
-  $('cases').replaceChildren(...plan.cases.items.map((c, i) => {
-    const body = h('div', { class: 'case-body', id: `cb-${c.id}`, hidden: true });
-    const head = h('button', { type: 'button', class: 'case-head', id: `ch-${c.id}`, 'aria-expanded': 'false', 'aria-controls': `cb-${c.id}`,
-      on: { click: () => {
-        const to = head.getAttribute('aria-expanded') !== 'true';
-        if (to && !body.childElementCount) { fillCase(c, body); paintCase(c.id); }
-        head.setAttribute('aria-expanded', String(to));
-        body.hidden = !to;
-      } } },
-    h('span', {}, h('span', { class: 't' }, `${i + 1}. ${c.title}`), h('span', { class: 'm' }, c.hard)),
-    h('span', { class: 'st', id: `cs-${c.id}` }));
-    return h('article', { class: 'case sheet', id: `case-${c.id}`, data: { s: 'todo' } }, h('h2', { class: 'plain' }, head), body);
-  }));
+  $('cases').replaceChildren(...caseSets().map((s) => h('section', { class: 'set' },
+    s.title ? h('div', { class: 'listhead' }, h('h2', {}, s.title), h('span', { class: 'set-n', id: `sn-${s.id}` })) : null,
+    s.intro.map((p) => h('p', { class: 'set-p' }, say(p))),
+    s.items.map((c, i) => buildCase(c, i, s.words)))));
 }
 
-function fillCase(c, body) {
+function buildCase(c, i, words) {
+  const body = h('div', { class: 'case-body', id: `cb-${c.id}`, hidden: true });
+  const head = h('button', { type: 'button', class: 'case-head', id: `ch-${c.id}`, 'aria-expanded': 'false', 'aria-controls': `cb-${c.id}`,
+    on: { click: () => {
+      const to = head.getAttribute('aria-expanded') !== 'true';
+      if (to && !body.childElementCount) { fillCase(c, body, words); paintCase(c.id); }
+      head.setAttribute('aria-expanded', String(to));
+      body.hidden = !to;
+    } } },
+  h('span', {}, h('span', { class: 't' }, `${i + 1}. ${c.title}`), h('span', { class: 'm' }, c.hard)),
+  h('span', { class: 'st', id: `cs-${c.id}` }));
+  return h('article', { class: 'case sheet', id: `case-${c.id}`, data: { s: 'todo' } }, h('h3', { class: 'plain' }, head), body);
+}
+
+function fillCase(c, body, words) {
   const msg = h('p', { class: 'msg', id: `cm-${c.id}`, role: 'status' });
   const form = h('form', { class: 'case-form', on: { submit: (e) => {
     e.preventDefault();
@@ -487,17 +501,23 @@ function fillCase(c, body) {
     paintCase(c.id);
     msg.classList.add('ok');
     msg.textContent = 'Saved. You can change it later.';
-    changed(`Case answered: ${c.title}`);
+    paintSets();
+    changed(`Answered: ${c.title}`);
   } } },
   h('fieldset', { class: 'opts' }, h('legend', {}, c.question),
     c.options.map((o, i) => h('label', {}, h('input', { type: 'radio', name: `pick-${c.id}`, value: String(i) }), h('span', {}, o)))),
-  h('div', { class: 'note' }, h('label', { for: `cr-${c.id}` }, 'Why? Point to the words in the rule.'), h('textarea', { id: `cr-${c.id}`, rows: 3 })),
+  h('div', { class: 'note' }, h('label', { for: `cr-${c.id}` }, words.why), h('textarea', { id: `cr-${c.id}`, rows: 3 })),
   h('div', {}, h('button', { type: 'submit', class: 'btn solid' }, 'Save my answer')), msg);
   body.append(
-    h('section', {}, h('h3', {}, 'The family'), h('ul', { class: 'facts' }, c.facts.map((f) => h('li', {}, say(f))))),
-    h('section', {}, h('h3', {}, 'What the rules say'), h('div', { class: 'rules' }, c.rules.map((r) => h('blockquote', {}, h('p', {}, r.quote), h('cite', {}, `${r.source}, ${r.where}. `, outLink('Open the document', r.url)))))),
+    h('section', {}, h('h4', {}, words.facts), h('ul', { class: 'facts' }, c.facts.map((f) => h('li', {}, say(f))))),
+    h('section', {}, h('h4', {}, words.rules), h('div', { class: 'rules' }, c.rules.map((r) => h('blockquote', {}, h('p', {}, r.quote), h('cite', {}, `${r.source}, ${r.where}. `, outLink('Open the document', r.url)))))),
     form,
   );
+}
+
+function paintSets() {
+  if (!plan.cases.sets) return;
+  for (const s of caseSets()) $(`sn-${s.id}`).textContent = `${s.items.filter((c) => state.cases[c.id]?.c !== undefined).length} of ${s.items.length} answered`;
 }
 
 function paintCase(id) {
@@ -571,7 +591,7 @@ function progressText() {
   const noted = pick('todo').filter((t) => state.tasks[t.id]?.n);
   if (noted.length) out.push('', 'Not done, with notes', ...noted.map(line));
   const cases = plan.cases.items.filter((c) => state.cases[c.id]?.c !== undefined);
-  if (cases.length) out.push('', 'Cases', ...cases.map((c) => `- ${c.title}: ${c.options[state.cases[c.id].c]}\n  Why: ${state.cases[c.id].r.replace(/\s+/g, ' ')}`));
+  if (cases.length) out.push('', 'My answers', ...cases.map((c) => `- ${c.title}: ${c.options[state.cases[c.id].c]}\n  Why: ${state.cases[c.id].r.replace(/\s+/g, ' ')}`));
   return out.join('\n');
 }
 $('copy-progress').addEventListener('click', async () => {
