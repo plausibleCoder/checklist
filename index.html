@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b3b30">
+<title>Checklist</title>
+<link rel="icon" href="icons/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/touch.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body data-view="wait">
+
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="60" y1="40" x2="340" y2="360">
+      <stop offset="0" class="ink-a"></stop>
+      <stop offset="1" class="ink-b"></stop>
+    </linearGradient>
+  </defs>
+</svg>
+
+<!-- Cover: asks for the passphrase -->
+<main class="cover" id="cover">
+  <div class="cover-in">
+    <div class="cover-seal" id="cover-seal" aria-hidden="true"></div>
+    <h1>Checklist</h1>
+    <p class="cover-say" id="cover-say">Opening…</p>
+    <form id="unlock" hidden>
+      <input type="text" name="username" autocomplete="username" value="checklist" class="offscreen" tabindex="-1" aria-hidden="true" readonly>
+      <label for="pass">Passphrase</label>
+      <div class="pass-row">
+        <input id="pass" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required aria-describedby="unlock-msg">
+        <button type="button" class="show" id="show" aria-pressed="false">Show</button>
+      </div>
+      <label class="keep"><input type="checkbox" id="keep" checked> <span>Keep me signed in on this device</span></label>
+      <button type="submit" class="go" id="open">Open</button>
+      <p class="unlock-msg" id="unlock-msg" role="alert"></p>
+    </form>
+    <noscript><p>This page needs JavaScript to open the encrypted list.</p></noscript>
+  </div>
+  <p class="strip" aria-hidden="true">P&lt;CHECKLIST&lt;&lt;PRIVATE&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</p>
+</main>
+
+<!-- Inside pages -->
+<div class="app" id="app" hidden>
+  <a class="skip" href="#main">Skip to the list</a>
+
+  <header class="top">
+    <div class="top-in">
+      <p class="brand" id="brand">Your plan</p>
+      <nav class="tabs" aria-label="Pages">
+        <a href="#plan" data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l1.8 1.8L9 4.500M4 12.500l1.8 1.800L9 11M4 19l1.8 1.800L9 17.500M12.5 6H20M12.5 12.500H20M12.5 19H20"/></svg><span>Plan</span></a>
+        <a href="#cases" data-tab="cases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 7h14M5 7l-2.5 6a3 3 0 0 0 5 0zM19 7l-2.5 6a3 3 0 0 0 5 0z"/></svg><span>Cases</span></a>
+        <a href="#settings" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span>Settings</span></a>
+      </nav>
+      <a class="sync" id="sync" href="#settings" data-state="local"><span class="dot" aria-hidden="true"></span><span id="sync-text">Saved on this device</span></a>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="view" id="view-plan" aria-labelledby="plan-h">
+      <h1 class="offscreen" id="plan-h" tabindex="-1">Plan</h1>
+      <div class="news" id="news" hidden></div>
+      <div class="lead">
+        <div class="next" id="next"></div>
+        <div class="gauge">
+          <div class="seal" id="seal" aria-hidden="true"></div>
+          <p class="count"><strong id="count-n">0</strong> <span id="count-of"></span></p>
+        </div>
+        <div class="dates">
+          <h2>Dates that matter</h2>
+          <ol id="dates"></ol>
+        </div>
+      </div>
+      <div class="listhead">
+        <h2>Everything to do</h2>
+        <label class="hide"><input type="checkbox" id="hide-done"> <span>Hide finished</span></label>
+      </div>
+      <div id="stages"></div>
+    </section>
+
+    <section class="view" id="view-cases" aria-labelledby="cases-h" hidden>
+      <h1 id="cases-h" tabindex="-1"></h1>
+      <div id="cases-intro"></div>
+      <div id="cases"></div>
+    </section>
+
+    <section class="view" id="view-settings" aria-labelledby="settings-h" hidden>
+      <h1 id="settings-h" tabindex="-1">Settings</h1>
+
+      <section class="panel" aria-labelledby="share-h">
+        <h2 id="share-h">Share progress automatically</h2>
+        <p id="share-say"></p>
+        <div id="connect">
+          <ol class="steps">
+            <li>Open <a id="key-link" target="_blank" rel="noopener noreferrer">this GitHub page</a>. The form is already filled in.</li>
+            <li>Under <strong>Repository access</strong>, choose <strong>Only select repositories</strong>, then pick <strong id="repo-name"></strong>.</li>
+            <li>Press <strong>Generate token</strong> and copy it.</li>
+            <li>Paste it here.</li>
+          </ol>
+          <form id="key-form">
+            <label for="key">GitHub key</label>
+            <div class="pass-row">
+              <input id="key" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="github_pat_" aria-describedby="key-msg">
+              <button type="submit" class="btn solid" id="key-save">Connect</button>
+            </div>
+            <p class="msg" id="key-msg" role="alert"></p>
+          </form>
+          <p class="small">The key opens one private repository and nothing else. It stays on this device, encrypted.</p>
+        </div>
+        <div id="connected" hidden>
+          <button type="button" class="btn solid" id="sync-now">Send now</button>
+          <button type="button" class="btn" id="disconnect">Disconnect this device</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="copy-h">
+        <h2 id="copy-h">Copy my progress</h2>
+        <p>Works without connecting. Paste the text into our chat.</p>
+        <button type="button" class="btn" id="copy-progress">Copy progress</button>
+        <p class="msg ok" id="copy-msg" role="status"></p>
+        <textarea id="copy-box" class="copy-box" rows="8" readonly hidden aria-label="Your progress as text"></textarea>
+      </section>
+
+      <section class="panel" aria-labelledby="look-h">
+        <h2 id="look-h">Look</h2>
+        <div class="choice" role="radiogroup" aria-labelledby="look-h">
+          <label><input type="radio" name="look" value="auto"> <span>Same as my phone</span></label>
+          <label><input type="radio" name="look" value="light"> <span>Light</span></label>
+          <label><input type="radio" name="look" value="dark"> <span>Dark</span></label>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="phone-h">
+        <h2 id="phone-h">Put it on your home screen</h2>
+        <p><strong>iPhone:</strong> in Safari, tap Share, then Add to Home Screen.</p>
+        <p><strong>Android:</strong> in Chrome, tap the three dots, then Add to Home screen.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="out-h">
+        <h2 id="out-h">Lock this device</h2>
+        <p id="lock-say">You'll need the passphrase to open the list here again.</p>
+        <button type="button" class="btn" id="lock">Lock</button>
+      </section>
+    </section>
+  </main>
+  <p class="offscreen" id="say" role="status" aria-live="polite"></p>
+</div>
+</body>
+</html>
